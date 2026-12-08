@@ -1,0 +1,8 @@
+{
+  "timeoutSeconds": 300,
+  "language": "auto",
+  "fontFamily": "JetBrainsMono Nerd Font",
+  "showMinuteDots": true,
+  "showFooter": true,
+  "roles": { "intro": "accent", "minute": "accent", "hour": "accent", "tail": "accent" }
+}
