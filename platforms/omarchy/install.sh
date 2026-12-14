@@ -3,6 +3,7 @@
 #   ./install.sh                     screensaver + lock screen design
 #   ./install.sh --screensaver-only
 #   ./install.sh --lock-only
+#   ./install.sh --build-only        just generate WordClock.js (for WORDCLOCK_PREVIEW=1 qs -p .)
 #   ./install.sh --remove            undo both (restores Omarchy's screensaver)
 set -euo pipefail
 
@@ -60,6 +61,7 @@ case "${1:-}" in
   --remove) remove_all ;;
   --screensaver-only) install_screensaver ;;
   --lock-only) install_lock ;;
+  --build-only) build_logic; echo "Generated $DIR/WordClock.js" ;;
   "") install_screensaver; install_lock ;;
   *) echo "Unknown option: $1" >&2; exit 1 ;;
 esac
