@@ -1,9 +1,7 @@
 // Run with: node test.js
-const fs = require("fs");
 const assert = require("assert");
 
-const src = fs.readFileSync(__dirname + "/WordClock.js", "utf8").replace(/^\.pragma.*$/m, "");
-const WC = new Function(src + "; return { languages, wordsFor, sentence, hourFor, maskFor, pick };")();
+const WC = require("./wordclock.js");
 
 for (const [name, def] of Object.entries(WC.languages)) {
   def.rows.forEach((r) => assert.strictEqual(Array.from(r).length, def.cols, `${name}: row width ${r}`));

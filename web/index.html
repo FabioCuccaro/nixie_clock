@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word clock</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1b1a; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  body.saver { cursor: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="../core/wordclock.js"></script>
+<script>
+// Options come from the query string so every wrapper can configure the same page:
+//   lang=auto|en|it   theme=ember|ice|green|mono   accent=%23rrggbb  bg=...  fg=...  muted=...
+//   footer=0|1   dots=0|1   saver=1 (hide cursor)   time=HH:MM (freeze, for previews)
+(function () {
+  var q = new URLSearchParams(location.search);
+  var THEMES = {
+    ember: { background: "#1b1b1a", foreground: "#e8e6df", muted: "#6b6a66", accent: "#ff5a1f" },
+    ice:   { background: "#10161c", foreground: "#dce6ee", muted: "#5d6b78", accent: "#3ec1d3" },
+    green: { background: "#0f1510", foreground: "#dfe8df", muted: "#5f6e60", accent: "#7ddc5a" },
+    mono:  { background: "#111111", foreground: "#eeeeee", muted: "#6a6a6a", accent: "#ffffff" }
+  };
+  var pal = Object.assign({}, THEMES[q.get("theme")] || THEMES.ember);
+  ["background", "foreground", "muted", "accent"].forEach(function (k) {
+    var v = q.get({ background: "bg", foreground: "fg", muted: "muted", accent: "accent" }[k]);
+    if (v && /^#[0-9a-f]{6}$/i.test(v)) pal[k] = v;
+  });
+  var lang = WordClock.pick(q.get("lang") || "auto", navigator.language);
+  var showDots = q.get("dots") !== "0", showFooter = q.get("footer") !== "0";
+  var fixed = /^(\d{1,2}):(\d{2})$/.exec(q.get("time") || "");
+  if (q.get("saver") === "1") document.body.classList.add("saver");
+  document.body.style.background = pal.background;
+
+  var WIRE = '300 %spx "Helvetica Neue", "Segoe UI", "Adwaita Sans", system-ui, sans-serif';
+  var MONO = '%spx "JetBrainsMono Nerd Font", ui-monospace, Consolas, Menlo, monospace';
+  var font = function (tpl, px) { return tpl.replace("%s", Math.round(px)); };
+
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function mix(a, b, t) {
+    var x = rgb(a), y = rgb(b);
+    return "rgb(" + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); }).join(",") + ")";
+  }
+  var dim = mix(pal.background, pal.foreground, 0.16), dotCol = mix(pal.background, pal.foreground, 0.09);
+  var hot = mix(pal.accent, "#ffffff", 0.18), core = mix(pal.accent, "#ffd27a", 0.8);
+
+  var cv = document.getElementById("c"), ctx = cv.getContext("2d");
+
+  function now() {
+    var d = new Date();
+    if (fixed) d.setHours(+fixed[1], +fixed[2], 0, 0);
+    return d;
+  }
+
+  function draw() {
+    var dpr = window.devicePixelRatio || 1;
+    var W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var date = now(), def = WordClock.languages[lang];
+    var cols = def.cols, rows = def.rows.length;
+    var letters = WordClock.letters(lang);
+    var mask = WordClock.maskFor(lang, WordClock.wordsFor(lang, date));
+    var dots = date.getMinutes() % 5, slot = Math.floor(date.getMinutes() / 5);
+
+    var cell = Math.min(W * 0.78 / cols, H * 0.92 / (rows + 3.4));
+    var gw = cell * cols, gh = cell * rows;
+    var gx = (W - gw) / 2, gy = (H - cell * (rows + 3.4)) / 2 + cell * 0.7;
+    var dotSize = Math.max(6, cell * 0.16), inset = cell * 0.5;
+    var stepGap = cell * 0.18, stepW = (gw - stepGap * 11) / 12;
+    var footerY = gy + gh + cell * 1.1, textY = gy + gh + cell * 1.6;
+
+    ctx.fillStyle = pal.background; ctx.fillRect(0, 0, W, H);
+
+    // Dot grid.
+    ctx.fillStyle = dotCol;
+    var r = Math.max(1.5, cell * 0.035);
+    for (var y = gy - Math.ceil(gy / cell) * cell; y <= H; y += cell)
+      for (var x = gx - Math.ceil(gx / cell) * cell; x <= W; x += cell) {
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      }
+
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    function cellXY(i) { return [gx + (i % cols) * cell + cell / 2, gy + Math.floor(i / cols) * cell + cell / 2]; }
+    function corner(i) { return [(i % 2 === 0 ? gx - inset : gx + gw + inset), (i < 2 ? gy - inset : gy + gh + inset)]; }
+    function dot(i, color) {
+      var p = corner(i);
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p[0], p[1], dotSize / 2, 0, 6.2832); ctx.fill();
+    }
+    function step(i, color) {
+      ctx.fillStyle = color; ctx.beginPath();
+      ctx.roundRect(gx + i * (stepW + stepGap), footerY, stepW, cell * 0.26, cell * 0.06); ctx.fill();
+    }
+
+    // Everything that is off.
+    ctx.font = font(MONO, cell * 0.5); ctx.fillStyle = dim;
+    letters.forEach(function (ch, i) { if (mask[i] === "") { var p = cellXY(i); ctx.fillText(ch, p[0], p[1]); } });
+    if (showDots) for (var d = dots; d < 4; d++) dot(d, dim);
+    if (showFooter) {
+      for (var s = slot + 1; s < 12; s++) step(s, dim);
+      ctx.textAlign = "right"; ctx.fillStyle = pal.muted; ctx.font = font(MONO, cell * 0.34);
+      ctx.letterSpacing = (cell * 0.04) + "px";
+      var label = new Intl.DateTimeFormat(navigator.language, { weekday: "short", day: "2-digit", month: "short" })
+        .format(date).replace(/[.,]/g, "").toUpperCase();
+      ctx.fillText(label, gx + gw, textY + cell * 0.2);
+      ctx.letterSpacing = "0px"; ctx.textAlign = "center";
+    }
+
+    // Everything that is on: a wide red halo, a tight accent halo, then the hot core.
+    function lit(fn, blur, color) {
+      ctx.save(); ctx.shadowBlur = blur; ctx.shadowColor = color; fn(); ctx.restore();
+    }
+    function litLetters(f, weight, color) {
+      ctx.font = f.replace("300", weight); ctx.fillStyle = color;
+      letters.forEach(function (ch, i) { if (mask[i] !== "") { var p = cellXY(i); ctx.fillText(ch, p[0], p[1]); } });
+    }
+    function litShapes(color) {
+      if (showDots) for (var d = 0; d < dots; d++) dot(d, color);
+      if (showFooter) {
+        for (var s = 0; s <= slot; s++) step(s, color);
+        ctx.textAlign = "left"; ctx.font = font(WIRE, cell * 0.4); ctx.fillStyle = color;
+        ctx.fillText(("0" + date.getHours()).slice(-2) + ":" + ("0" + date.getMinutes()).slice(-2), gx, textY + cell * 0.2);
+        ctx.textAlign = "center";
+      }
+    }
+    var wire = font(WIRE, cell * 0.76);
+    lit(function () { litLetters(wire, 300, hot); litShapes(hot); }, cell * 0.9, "rgba(255,42,0,0.75)");
+    lit(function () { litLetters(wire, 300, hot); litShapes(hot); }, cell * 0.35, pal.accent);
+    litLetters(wire, 200, core);
+  }
+
+  // Redraw on resize and at every minute change.
+  function tick() {
+    draw();
+    if (!fixed) setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
+  }
+  window.addEventListener("resize", draw);
+  tick();
+})();
+</script>
+</body>
+</html>

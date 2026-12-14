@@ -1,0 +1,51 @@
+name: build
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+  release: { types: [published] }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node core/wordclock.test.js
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet publish platforms/windows/WordClockSaver.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o out
+      - run: Copy-Item out/WordClock.exe out/WordClock.scr
+      - uses: actions/upload-artifact@v4
+        with: { name: WordClock-windows-scr, path: out/WordClock.scr }
+
+  macos:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: platforms/macos/build.sh
+      - run: ditto -c -k --keepParent dist/WordClock.saver WordClock-macos.saver.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: WordClock-macos-saver, path: WordClock-macos.saver.zip }
+
+  pages:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir site && cp -r web core site/
+      - run: printf '<meta http-equiv="refresh" content="0;url=web/index.html">' > site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4
