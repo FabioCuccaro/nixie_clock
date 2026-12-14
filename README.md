@@ -1,41 +1,75 @@
-# Word clock for Omarchy
+# Word clock screensaver
 
-A QLOCKTWO-style word clock (English and Italian) as an Omarchy **screensaver** and **lock screen design**.
-Nixie look: unlit letters sit dim on a dot grid, lit words glow from behind in the theme's accent color.
-It follows the applied Omarchy theme (`~/.local/state/omarchy/current/theme/colors.toml`) and never moves.
+A word clock (English and Italian) as a screensaver for Windows, macOS, Linux and any browser.
+Nixie look: unlit letters sit dim on a dot grid, lit words glow from behind in an accent color.
+Nothing moves, which is kind to OLED screens. Inspired by word clocks such as the QLOCKTWO;
+it is an independent project and not affiliated with or endorsed by their makers.
+
+One shared face, thin wrappers per OS:
+
+```
+core/        time-to-words logic (plain JS, tested)          node core/wordclock.test.js
+web/         the face: index.html, canvas, no dependencies   open it in any browser
+platforms/
+  windows/   .scr host, C# + WebView2                        built by CI, untested locally
+  macos/     .saver bundle, Swift + WKWebView                built by CI, untested locally
+  linux/     kiosk browser + swayidle or xprintidle
+  omarchy/   Quickshell daemon + lock screen design (original version)
+```
+
+## Try it
+
+Open `web/index.html` in a browser. Press F11 for full screen.
+
+Options go in the query string, the same for every platform:
+
+| option | values |
+| --- | --- |
+| `lang` | `auto` (browser language), `en`, `it` |
+| `theme` | `ember` (default), `ice`, `green`, `mono` |
+| `accent`, `bg`, `fg`, `muted` | colors as `%23rrggbb`, override the theme |
+| `footer`, `dots` | `0` hides the 12-step strip with time and date, or the four minute dots |
+| `time` | `HH:MM`, freezes the clock, for previews |
+
+Example: `web/index.html?lang=it&theme=ice&time=15:48`
 
 ## Install
 
-```
-./install.sh                     # screensaver + lock design
-./install.sh --screensaver-only
-./install.sh --lock-only
-./install.sh --remove            # undo both, restore Omarchy's screensaver
-```
+**Windows.** Download `WordClock.scr` from the latest CI run or release, right-click, Install.
+Needs the WebView2 runtime (already on Windows 11). Options: Screen Saver Settings, Settings, edits
+`%APPDATA%\WordClockSaver\options.txt`.
 
-- **Screensaver**: a Quickshell daemon (`qs -p .`) started from `~/.config/hypr/autostart.lua`.
-  It replaces the built-in screensaver by setting `idle.screensaver` to `0` in `~/.config/omarchy/shell.json`
-  (backup saved next to it). It respects stay-awake, the `screensaver-off` toggle and Wayland inhibitors.
-- **Lock design**: symlinked into `~/.config/omarchy/lock-designs/`; pick "Te Word Clock" in the Lock Screen Explorer
-  (`omarchy-shell lock explore`). Screensavers are not managed by the Explorer.
+**macOS.** Download `WordClock-macos.saver.zip`, unzip, double-click `WordClock.saver`. It is ad-hoc signed,
+so the first open needs right-click, Open (or System Settings, Privacy & Security). Options:
+`defaults -currentHost write com.wordclock.saver query "lang=it&theme=ice"`.
+Build it yourself on a Mac with `platforms/macos/build.sh`.
 
-## Config (`config.json`, hot-reloaded)
-
-| key | meaning |
-| --- | --- |
-| `timeoutSeconds` | idle time before the clock appears |
-| `language` | `auto` (from locale), `en` or `it` |
-| `fontFamily` | font for the dim letters |
-| `showMinuteDots` | the four corner dots (minutes past the 5-minute slot) |
-| `showFooter` | 12-step strip, time and date |
-| `roles` | palette key per word kind: `intro`, `minute`, `hour`, `tail` |
-
-Glyph look (thin wire face, hot core, halo) is set at the top of `WordClockFace.qml`
-(`wireFont`, `wireWeight`, `coreWeight`, `glow`).
-
-## Preview and tests
+**Linux, any desktop.** Needs a Chromium-based browser and `swayidle` (Wayland) or `xprintidle` (X11):
 
 ```
-WORDCLOCK_PREVIEW=1 qs -p .     # shows the clock now; any key or click quits
-node test.js                    # time-to-words logic
+platforms/linux/wordclock-saver.sh idle 300     # after 5 minutes idle
+WORDCLOCK_QUERY="lang=it&theme=ice" platforms/linux/wordclock-saver.sh run
 ```
+
+**Omarchy.** `platforms/omarchy/install.sh` (also `--screensaver-only`, `--lock-only`, `--remove`).
+It starts a Quickshell daemon from `~/.config/hypr/autostart.lua`, replaces the built-in screensaver by setting
+`idle.screensaver` to `0` in `shell.json` (backup saved), and adds a "Te Word Clock" lock design.
+It follows the active Omarchy theme. Settings are in `platforms/omarchy/config.json` (hot-reloaded).
+
+**Wallpaper Engine, Lively and similar.** Point them at `web/index.html`.
+
+## Status
+
+- `core/`, `web/` and `platforms/omarchy` are tested on Linux (the web face was checked in headless Chromium).
+- `platforms/windows` and `platforms/macos` have never been compiled or run by the author yet: the CI workflow
+  (`.github/workflows/build.yml`) is the first real build. Expect fixes. Reports welcome.
+- No license has been chosen yet.
+
+## How it works
+
+`core/wordclock.js` turns a time into lit words for each language grid (5-minute steps, hour rounds up from :35).
+`web/index.html` draws the grid on a canvas: dim letters, then the lit ones with two glow passes.
+The Windows and macOS hosts only show that page full screen and quit on input. The Omarchy version keeps its
+own QML renderer and gets the same logic: `install.sh` prepends `.pragma library` to `core/wordclock.js`.
+
+To add a language, add a grid, words and phrases to `core/wordclock.js` and a case to `core/wordclock.test.js`.

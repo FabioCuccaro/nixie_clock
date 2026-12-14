@@ -1,5 +1,3 @@
-.pragma library
-
 // Each word is [row, col, text]; text must match the grid at that position
 // (checked by test.js). A word can appear in several phrases.
 
@@ -160,3 +158,7 @@ function sentence(lang, date) {
   var def = languages[lang];
   return wordsFor(lang, date).map(function (k) { return def.words[k][2]; }).join(" ");
 }
+
+// Browser: window.WordClock. Node: require(). Omarchy/QML: install.sh prepends ".pragma library".
+var WordClock = { languages: languages, pick: pick, hourFor: hourFor, wordsFor: wordsFor, roleOf: roleOf, rectsFor: rectsFor, maskFor: maskFor, letters: letters, sentence: sentence };
+if (typeof module !== "undefined" && module.exports) module.exports = WordClock;

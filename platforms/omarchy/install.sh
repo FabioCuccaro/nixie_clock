@@ -7,6 +7,7 @@
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CORE="$DIR/../../core/wordclock.js"
 SHELL_JSON="$HOME/.config/omarchy/shell.json"
 AUTOSTART="$HOME/.config/hypr/autostart.lua"
 LOCK_DIR="$HOME/.config/omarchy/lock-designs"
@@ -24,7 +25,11 @@ set_builtin_timeout() {
 
 stop_daemon() { for p in $(pgrep -f "[q]s -p $DIR" || true); do kill "$p" 2>/dev/null || true; done; }
 
+# QML needs ".pragma library" on top of the shared core logic; the result is git-ignored.
+build_logic() { { echo ".pragma library"; cat "$CORE"; } >"$DIR/WordClock.js"; }
+
 install_screensaver() {
+  build_logic
   grep -qF -- "$MARK" "$AUTOSTART" || echo "$LINE" >>"$AUTOSTART"
   set_builtin_timeout 0
   stop_daemon
@@ -34,6 +39,7 @@ install_screensaver() {
 
 # The design imports the shared face through symlinks, so edits here apply live.
 install_lock() {
+  build_logic
   mkdir -p "$SHARED"
   for f in WordClockFace.qml ThemePalette.qml WordClock.js; do ln -sfn "$DIR/$f" "$SHARED/$f"; done
   ln -sfn "$DIR/lock/TeWordClock.qml" "$LOCK_DIR/TeWordClock.qml"
@@ -46,6 +52,7 @@ remove_all() {
   set_builtin_timeout "$(jq -r '.timeoutSeconds' "$DIR/config.json")"
   rm -f "$LOCK_DIR/TeWordClock.qml"
   rm -rf "$SHARED"
+  rm -f "$DIR/WordClock.js"
   echo "Removed. Omarchy's screensaver restored."
 }
 
