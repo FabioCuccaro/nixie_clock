@@ -45,7 +45,7 @@ Item {
     return Qt.rgba(ca.r + (cb.r - ca.r) * t, ca.g + (cb.g - ca.g) * t, ca.b + (cb.b - ca.b) * t, 1)
   }
   // A hot core: lit glyphs lean toward white, the halo keeps the pure color.
-  function core(c) { return mix(c, "#ffd27a", 0.8) }
+  function core(c) { return mix(c, "#ffffff", 0.6) }
   function hot(c) { return mix(c, "#ffffff", 0.18) }
 
   readonly property color dimColor: mix(palette.background, palette.foreground, 0.16)
@@ -276,7 +276,7 @@ Item {
     blurMax: 64
     brightness: 0.5
     colorization: 0.6
-    colorizationColor: "#ff2a00"
+    colorizationColor: face.roleColor("hour")
     opacity: 1.0 * face.glow
   }
 }
