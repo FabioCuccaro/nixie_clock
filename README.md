@@ -39,9 +39,17 @@ Example: `web/index.html?lang=it&theme=ice&time=15:48`
 Needs the WebView2 runtime (already on Windows 11). Options: Screen Saver Settings, Settings, edits
 `%APPDATA%\WordClockSaver\options.txt`.
 
-**macOS.** Download `WordClock-macos.saver.zip`, unzip, double-click `WordClock.saver`. It is ad-hoc signed,
-so the first open needs right-click, Open (or System Settings, Privacy & Security). Options:
-`defaults -currentHost write com.wordclock.saver query "lang=it&theme=ice"`.
+**macOS.** Download `WordClock-macos.saver.zip`, unzip, then clear the download flag, because the bundle is not
+notarized by Apple:
+
+```
+xattr -dr com.apple.quarantine WordClock.saver
+open WordClock.saver
+```
+
+Or open it once, then System Settings, Privacy & Security, "Open Anyway". Control-click, Open no longer works on macOS 15.
+If the screen stays black or shows an error message, please open an issue with the macOS version and the text shown.
+Options: `defaults -currentHost write com.wordclock.saver query "lang=it&theme=ice"`.
 Build it yourself on a Mac with `platforms/macos/build.sh`.
 
 **Linux, any desktop.** Needs a Chromium-based browser and `swayidle` (Wayland) or `xprintidle` (X11):

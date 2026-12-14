@@ -94,7 +94,9 @@
     }
     function step(i, color) {
       ctx.fillStyle = color; ctx.beginPath();
-      ctx.roundRect(gx + i * (stepW + stepGap), footerY, stepW, cell * 0.26, cell * 0.06); ctx.fill();
+      var sx = gx + i * (stepW + stepGap), sh = cell * 0.26, sr = cell * 0.06;
+      if (ctx.roundRect) ctx.roundRect(sx, footerY, stepW, sh, sr); else ctx.rect(sx, footerY, stepW, sh);
+      ctx.fill();
     }
 
     // Everything that is off.
@@ -140,7 +142,10 @@
     if (!fixed) setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
   }
   window.addEventListener("resize", draw);
-  tick();
+  try { tick(); } catch (e) {
+    document.body.style.cssText = "color:#fff;font:14px monospace;padding:24px";
+    document.body.textContent = "word clock error: " + e.message;
+  }
 })();
 </script>
 </body>
