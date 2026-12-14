@@ -20,7 +20,7 @@ One shared face, thin wrappers per OS:
 core/        time-to-words logic (plain JS, tested)          node core/wordclock.test.js
 web/         the face: index.html, canvas, no dependencies   open it in any browser
 platforms/
-  windows/   .scr host, C# + WebView2                        built by CI, being tested
+  windows/   .scr host, C# + WebView2                        built by CI, works on Windows 11
   macos/     .saver bundle, Swift + WKWebView                built by CI, works on the author's Mac
   linux/     kiosk browser + swayidle or xprintidle
   omarchy/   Quickshell daemon + lock screen design (original version)
@@ -46,7 +46,7 @@ Example: `web/index.html?lang=it&theme=ice&time=15:48`
 
 **Windows.** Download `WordClock.scr` from the latest CI run or release, right-click, Install.
 Needs the WebView2 runtime (already on Windows 11). Options: Screen Saver Settings, Settings, edits
-`%APPDATA%\WordClockSaver\options.txt`.
+`%APPDATA%\WordClockSaver\options.txt`, for example `lang=en&theme=ember` (`lang=auto` follows the system language).
 
 **macOS.** Download `WordClock-macos.saver.zip`, unzip, then clear the download flag, because the bundle is not
 notarized by Apple:
@@ -79,7 +79,7 @@ It follows the active Omarchy theme. Settings are in `platforms/omarchy/config.j
 
 - `core/`, `web/` and `platforms/omarchy` are tested on Linux (the web face was checked in headless Chromium).
 - `platforms/macos` runs on the author's Mac (installed from the CI artifact, with the Gatekeeper step above).
-- `platforms/windows` builds in CI and is being tested on Windows now.
+- `platforms/windows` runs on the author's Windows 11 PC (the .scr bundles `WebView2Loader.dll`).
 - Only tested on one machine per platform, so reports of other versions or setups are welcome.
 - MIT licensed (see `LICENSE`). The project name is still to be decided; the repo is renamed at the end.
 
