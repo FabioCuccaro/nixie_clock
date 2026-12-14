@@ -63,7 +63,7 @@ It follows the active Omarchy theme. Settings are in `platforms/omarchy/config.j
 - `core/`, `web/` and `platforms/omarchy` are tested on Linux (the web face was checked in headless Chromium).
 - `platforms/windows` and `platforms/macos` have never been compiled or run by the author yet: the CI workflow
   (`.github/workflows/build.yml`) is the first real build. Expect fixes. Reports welcome.
-- No license has been chosen yet.
+- MIT licensed (see `LICENSE`). The project name is still to be decided; the repo is renamed at the end.
 
 ## How it works
 
