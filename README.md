@@ -5,14 +5,23 @@ Nixie look: unlit letters sit dim on a dot grid, lit words glow from behind in a
 Nothing moves, which is kind to OLED screens. Inspired by word clocks such as the QLOCKTWO;
 it is an independent project and not affiliated with or endorsed by their makers.
 
+![Word clock, Teenage Engineering colors, English](docs/te-en.png)
+
+| Italian | Another theme (`theme=ice`) |
+| --- | --- |
+| ![Italian grid, 15:48](docs/te-it.png) | ![Ice theme, 10:25](docs/ice-en.png) |
+
+The screenshots use the Teenage Engineering palette (`theme=ember`, the default). On Omarchy the colors
+come from the active theme instead.
+
 One shared face, thin wrappers per OS:
 
 ```
 core/        time-to-words logic (plain JS, tested)          node core/wordclock.test.js
 web/         the face: index.html, canvas, no dependencies   open it in any browser
 platforms/
-  windows/   .scr host, C# + WebView2                        built by CI, untested locally
-  macos/     .saver bundle, Swift + WKWebView                built by CI, untested locally
+  windows/   .scr host, C# + WebView2                        built by CI, being tested
+  macos/     .saver bundle, Swift + WKWebView                built by CI, works on the author's Mac
   linux/     kiosk browser + swayidle or xprintidle
   omarchy/   Quickshell daemon + lock screen design (original version)
 ```
@@ -69,8 +78,9 @@ It follows the active Omarchy theme. Settings are in `platforms/omarchy/config.j
 ## Status
 
 - `core/`, `web/` and `platforms/omarchy` are tested on Linux (the web face was checked in headless Chromium).
-- `platforms/windows` and `platforms/macos` have never been compiled or run by the author yet: the CI workflow
-  (`.github/workflows/build.yml`) is the first real build. Expect fixes. Reports welcome.
+- `platforms/macos` runs on the author's Mac (installed from the CI artifact, with the Gatekeeper step above).
+- `platforms/windows` builds in CI and is being tested on Windows now.
+- Only tested on one machine per platform, so reports of other versions or setups are welcome.
 - MIT licensed (see `LICENSE`). The project name is still to be decided; the repo is renamed at the end.
 
 ## How it works
