@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 8.0.x }
-      - run: dotnet publish platforms/windows/WordClockSaver.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o out
+      - run: dotnet publish platforms/windows/WordClockSaver.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
       - run: Copy-Item out/WordClock.exe out/WordClock.scr
       - uses: actions/upload-artifact@v4
         with: { name: WordClock-windows-scr, path: out/WordClock.scr }

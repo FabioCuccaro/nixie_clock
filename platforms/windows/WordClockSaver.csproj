@@ -7,6 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>WordClock</AssemblyName>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Single-file publish must carry the native WebView2Loader.dll inside the exe, or the .scr fails on its own. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
