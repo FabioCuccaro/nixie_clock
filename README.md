@@ -1,93 +1,74 @@
 # Word clock screensaver
 
-A word clock (English and Italian) as a screensaver for Windows, macOS, Linux and any browser.
-Nixie look: unlit letters sit dim on a dot grid, lit words glow from behind in an accent color.
+A clock that tells the time in words, in English or Italian. It works as a screensaver on Windows, macOS and Linux,
+and it also runs in any web browser.
+
+Unlit letters stay dim, and the words of the current time glow in a soft color, like a nixie tube.
 Nothing moves, which is kind to OLED screens. Inspired by word clocks such as the QLOCKTWO;
 it is an independent project and not affiliated with or endorsed by their makers.
 
-![Word clock, Teenage Engineering colors, English](docs/te-en.png)
+![Word clock, English](docs/te-en.png)
 
-| Italian | Another theme (`theme=ice`) |
+| Italian | Another theme |
 | --- | --- |
 | ![Italian grid, 15:48](docs/te-it.png) | ![Ice theme, 10:25](docs/ice-en.png) |
 
-The screenshots use the Teenage Engineering palette (`theme=ember`, the default). On Omarchy the colors
-come from the active theme instead.
+## Try it now
 
-One shared face, thin wrappers per OS:
-
-```
-core/        time-to-words logic (plain JS, tested)          node core/wordclock.test.js
-web/         the face: index.html, canvas, no dependencies   open it in any browser
-platforms/
-  windows/   .scr host, C# + WebView2                        built by CI, works on Windows 11
-  macos/     .saver bundle, Swift + WKWebView                built by CI, works on the author's Mac
-  linux/     kiosk browser + swayidle or xprintidle
-  omarchy/   Quickshell daemon + lock screen design (original version)
-```
-
-## Try it
-
-Open `web/index.html` in a browser. Press F11 for full screen.
-
-Options go in the query string, the same for every platform:
-
-| option | values |
-| --- | --- |
-| `lang` | `auto` (browser language), `en`, `it` |
-| `theme` | `ember` (default), `ice`, `green`, `mono` |
-| `accent`, `bg`, `fg`, `muted` | colors as `%23rrggbb`, override the theme |
-| `footer`, `dots` | `0` hides the 12-step strip with time and date, or the four minute dots |
-| `time` | `HH:MM`, freezes the clock, for previews |
-
-Example: `web/index.html?lang=it&theme=ice&time=15:48`
+Open `web/index.html` in your browser and press F11 for full screen. Nothing to install.
 
 ## Install
 
-**Windows.** Download `WordClock.scr` from the latest CI run or release, right-click, Install.
-Needs the WebView2 runtime (already on Windows 11). Options: Screen Saver Settings, Settings, edits
-`%APPDATA%\WordClockSaver\options.txt`, for example `lang=en&theme=ember` (`lang=auto` follows the system language).
+**Windows**
 
-**macOS.** Download `WordClock-macos.saver.zip`, unzip, then clear the download flag, because the bundle is not
-notarized by Apple:
+1. Download `WordClock.scr` from the latest release.
+2. Right-click it and choose **Install**.
+
+It needs the WebView2 runtime, which Windows 11 already includes.
+
+**macOS**
+
+1. Download `WordClock-macos.saver.zip` and unzip it.
+2. Open **Terminal** and run these two lines in the folder with the file:
+
+   ```
+   xattr -dr com.apple.quarantine WordClock.saver
+   open WordClock.saver
+   ```
+
+macOS asks for this step because the app is not notarized by Apple. If the screen stays black or shows an error,
+please open an issue with your macOS version and the text shown.
+
+**Linux, Wallpaper Engine, Lively and others**
+
+See [docs/TECHNICAL.md](docs/TECHNICAL.md). For wallpaper apps, point them at `web/index.html`.
+
+## Change language and colors
+
+- **Language:** English or Italian, or automatic (follows your system).
+- **Themes:** `ember` (default), `ice`, `green`, `mono`.
+
+On **Windows**, open Screen Saver Settings, pick Word Clock, click Settings, and edit the text file that opens.
+For example, to get English with the default theme:
 
 ```
-xattr -dr com.apple.quarantine WordClock.saver
-open WordClock.saver
+lang=en&theme=ember
 ```
 
-Or open it once, then System Settings, Privacy & Security, "Open Anyway". Control-click, Open no longer works on macOS 15.
-If the screen stays black or shows an error message, please open an issue with the macOS version and the text shown.
-Options: `defaults -currentHost write com.wordclock.saver query "lang=it&theme=ice"`.
-Build it yourself on a Mac with `platforms/macos/build.sh`.
-
-**Linux, any desktop.** Needs a Chromium-based browser and `swayidle` (Wayland) or `xprintidle` (X11):
+On **macOS**, run this in Terminal:
 
 ```
-platforms/linux/wordclock-saver.sh idle 300     # after 5 minutes idle
-WORDCLOCK_QUERY="lang=it&theme=ice" platforms/linux/wordclock-saver.sh run
+defaults -currentHost write com.wordclock.saver query "lang=it&theme=ice"
 ```
 
-**Omarchy.** `platforms/omarchy/install.sh` (also `--screensaver-only`, `--lock-only`, `--remove`).
-It starts a Quickshell daemon from `~/.config/hypr/autostart.lua`, replaces the built-in screensaver by setting
-`idle.screensaver` to `0` in `shell.json` (backup saved), and adds a "Te Word Clock" lock design.
-It follows the active Omarchy theme. Settings are in `platforms/omarchy/config.json` (hot-reloaded).
+More options (custom colors, hiding the date strip and minute dots) are listed in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
-**Wallpaper Engine, Lively and similar.** Point them at `web/index.html`.
+## Tested on
 
-## Status
+Windows 11, macOS (the author's Mac) and Omarchy. One machine per platform so far, so reports from other setups are welcome.
 
-- `core/`, `web/` and `platforms/omarchy` are tested on Linux (the web face was checked in headless Chromium).
-- `platforms/macos` runs on the author's Mac (installed from the CI artifact, with the Gatekeeper step above).
-- `platforms/windows` runs on the author's Windows 11 PC (the .scr bundles `WebView2Loader.dll`).
-- Only tested on one machine per platform, so reports of other versions or setups are welcome.
-- MIT licensed (see `LICENSE`). The project name is still to be decided; the repo is renamed at the end.
+## For developers
 
-## How it works
+How it works, building from source, options, Linux and Omarchy setup: [docs/TECHNICAL.md](docs/TECHNICAL.md).
 
-`core/wordclock.js` turns a time into lit words for each language grid (5-minute steps, hour rounds up from :35).
-`web/index.html` draws the grid on a canvas: dim letters, then the lit ones with two glow passes.
-The Windows and macOS hosts only show that page full screen and quit on input. The Omarchy version keeps its
-own QML renderer and gets the same logic: `install.sh` prepends `.pragma library` to `core/wordclock.js`.
-
-To add a language, add a grid, words and phrases to `core/wordclock.js` and a case to `core/wordclock.test.js`.
+MIT licensed (see `LICENSE`). The project name is still to be decided; the repo is renamed at the end.
